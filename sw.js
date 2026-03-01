@@ -1,10 +1,10 @@
-const CACHE_NAME = 'medoc-v1';
-const ASSETS = ['./index.html', './manifest.json'];
+const CACHE_NAME = 'medoc-v2';
+const LOCAL_ASSETS = ['./index.html', './manifest.json'];
 
-// Install: cache assets
+// Install: cache only local assets
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE_NAME).then(c => c.addAll(ASSETS))
+    caches.open(CACHE_NAME).then(c => c.addAll(LOCAL_ASSETS))
   );
   self.skipWaiting();
 });
@@ -19,42 +19,39 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
-// Fetch: serve from cache, fallback to network
+// Fetch: ONLY serve local assets from cache
+// External requests (proxy, fonts, etc.) go straight to network â€” no interception
 self.addEventListener('fetch', e => {
-  e.respondWith(
-    caches.match(e.request).then(r => r || fetch(e.request))
-  );
-});
+  const url = new URL(e.request.url);
+  const isLocal = url.origin === self.location.origin;
 
-// Background sync check
-self.addEventListener('message', e => {
-  if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (isLocal) {
+    // Local files: cache first
+    e.respondWith(
+      caches.match(e.request).then(r => r || fetch(e.request))
+    );
+  }
+  // External requests: let them pass through without calling respondWith
 });
 
 // Push notifications
 self.addEventListener('push', e => {
   const data = e.data ? e.data.json() : {};
-  const title = data.title || '🍷 Marathon du Médoc';
-  const options = {
-    body: data.body || 'Vérifiez les inscriptions !',
-    icon: './icons/icon-192x192.png',
-    badge: './icons/icon-96x96.png',
-    vibrate: [200, 100, 200, 100, 400],
-    requireInteraction: true,
-    actions: [
-      { action: 'open', title: "S'inscrire maintenant" },
-      { action: 'dismiss', title: 'Ignorer' }
-    ]
-  };
-  e.waitUntil(self.registration.showNotification(title, options));
+  e.waitUntil(
+    self.registration.showNotification(data.title || 'ðŸ· Marathon du MÃ©doc', {
+      body: data.body || 'VÃ©rifiez les inscriptions !',
+      icon: './icons/icon-192x192.png',
+      badge: './icons/icon-96x96.png',
+      vibrate: [200, 100, 200, 100, 400],
+      requireInteraction: true
+    })
+  );
 });
 
-// Notification click
+// Notification click â†’ open site
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  if (e.action === 'open' || !e.action) {
-    e.waitUntil(
-      clients.openWindow('https://inscription.marathondumedoc.com/')
-    );
-  }
+  e.waitUntil(
+    clients.openWindow('https://inscription.marathondumedoc.com/')
+  );
 });
