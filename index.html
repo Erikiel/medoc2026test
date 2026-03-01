@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Médoc 2026">
+<meta name="theme-color" content="#6B1A2A">
+<meta name="description" content="Surveillance des inscriptions Marathon du Médoc 2026">
+
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icons/icon-152x152.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192x192.png">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<title>Médoc 2026 — Surveillance</title>
+<style>
+  :root {
+    --wine: #6B1A2A;
+    --gold: #C9A84C;
+    --cream: #F5EDD6;
+    --dark: #1A0A0D;
+    --green: #2D5A27;
+    --red: #E63946;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html { height: 100%; }
+
+  body {
+    background: var(--dark);
+    color: var(--cream);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    padding-top: var(--safe-top);
+    padding-bottom: var(--safe-bottom);
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 15% 15%, rgba(107,26,42,0.4) 0%, transparent 55%),
+      radial-gradient(ellipse at 85% 85%, rgba(45,90,39,0.25) 0%, transparent 55%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── INSTALL BANNER ── */
+  .install-banner {
+    display: none;
+    position: fixed;
+    bottom: calc(16px + var(--safe-bottom));
+    left: 16px; right: 16px;
+    background: var(--wine);
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    padding: 16px 18px;
+    z-index: 1000;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    animation: slideUp 0.4s ease;
+  }
+  .install-banner.show { display: flex; align-items: center; gap: 14px; }
+
+  @keyframes slideUp {
+    from { transform: translateY(80px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .install-icon { font-size: 28px; flex-shrink: 0; }
+
+  .install-text { flex: 1; }
+  .install-text strong { display: block; font-size: 13px; color: var(--gold); margin-bottom: 3px; }
+  .install-text span { font-size: 11px; color: rgba(245,237,214,0.65); line-height: 1.4; }
+
+  .install-btn {
+    background: var(--gold);
+    color: var(--dark);
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .install-close {
+    position: absolute;
+    top: 8px; right: 12px;
+    background: none; border: none;
+    color: rgba(245,237,214,0.4);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px;
+  }
+
+  /* ── LAYOUT ── */
+  .page {
+    position: relative;
+    z-index: 1;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 20px 16px 100px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    text-align: center;
+    padding: 16px 0 24px;
+    border-bottom: 1px solid rgba(201,168,76,0.25);
+    margin-bottom: 20px;
+  }
+
+  .badge {
+    display: inline-block;
+    background: var(--wine);
+    border: 1px solid rgba(201,168,76,0.5);
+    color: var(--gold);
+    font-size: 9px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 20px;
+    margin-bottom: 14px;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    font-weight: 900;
+    line-height: 1.1;
+    color: var(--cream);
+    margin-bottom: 6px;
+  }
+
+  h1 em { color: var(--gold); font-style: normal; }
+
+  .subtitle {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(245,237,214,0.4);
+  }
+
+  /* ── OPEN ALERT ── */
+  .alert-open {
+    display: none;
+    background: var(--green);
+    border: 2px solid #5CB85C;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    margin-bottom: 16px;
+    animation: flashGreen 0.7s ease-in-out infinite alternate;
+  }
+  .alert-open.show { display: block; }
+  .alert-open .alert-emoji { font-size: 36px; margin-bottom: 8px; }
+  .alert-open .alert-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    color: #fff;
+    margin-bottom: 12px;
+  }
+  .alert-open a {
+    display: block;
+    background: #fff;
+    color: var(--green);
+    text-decoration: none;
+    padding: 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  @keyframes flashGreen {
+    from { background: #2D5A27; }
+    to { background: #1a3d17; }
+  }
+
+  /* ── CHANGE ALERT ── */
+  .alert-change {
+    display: none;
+    background: rgba(201,168,76,0.1);
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    padding: 14px 16px;
+    text-align: center;
+    margin-bottom: 16px;
+    font-size: 12px;
+    color: var(--gold);
+  }
+  .alert-change.show { display: block; }
+  .alert-change a { color: var(--gold); font-weight: 600; }
+
+  /* ── STATUS CARD ── */
+  .status-card {
+    background: rgba(245,237,214,0.05);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 14px;
+  }
+
+  .status-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: rgba(245,237,214,0.2);
+    flex-shrink: 0;
+  }
+  .dot.active { background: var(--gold); animation: pulse 2s ease-in-out infinite; }
+  .dot.alert { background: var(--red); animation: pulseRed 0.7s ease-in-out infinite; }
+
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(201,168,76,0.5); }
+    50% { box-shadow: 0 0 0 5px rgba(201,168,76,0); }
+  }
+  @keyframes pulseRed {
+    0%,100% { box-shadow: 0 0 0 0 rgba(230,57,70,0.5); }
+    50% { box-shadow: 0 0 0 6px rgba(230,57,70,0); }
+  }
+
+  .last-check { font-size: 10px; color: rgba(245,237,214,0.3); }
+
+  /* Methods grid */
+  .methods { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+
+  .method {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(201,168,76,0.1);
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  .method-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; margin-bottom: 5px; }
+  .method-name { font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: rgba(245,237,214,0.4); }
+  .m-badge { font-size: 9px; padding: 2px 7px; border-radius: 10px; white-space: nowrap; flex-shrink: 0; }
+  .m-badge.init { background: rgba(245,237,214,0.06); color: rgba(245,237,214,0.25); }
+  .m-badge.ok { background: rgba(45,90,39,0.4); color: #5CB85C; }
+  .m-badge.changed { background: rgba(230,57,70,0.2); color: var(--red); }
+  .m-badge.warn { background: rgba(201,168,76,0.15); color: var(--gold); }
+  .method-val { font-size: 10px; color: rgba(245,237,214,0.4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Progress bar */
+  .progress-bar { height: 3px; background: rgba(201,168,76,0.1); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, rgba(201,168,76,0.3), var(--gold)); width: 100%; border-radius: 2px; }
+
+  /* ── STATS ── */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+
+  .stat {
+    background: rgba(245,237,214,0.04);
+    border: 1px solid rgba(201,168,76,0.1);
+    border-radius: 10px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+
+  .stat-n {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    color: var(--gold);
+    margin-bottom: 2px;
+  }
+
+  .stat-l { font-size: 8px; letter-spacing: 1px; text-transform: uppercase; color: rgba(245,237,214,0.25); }
+
+  /* ── SETTINGS ── */
+  .settings-card {
+    background: rgba(245,237,214,0.04);
+    border: 1px solid rgba(201,168,76,0.15);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 14px;
+  }
+
+  .settings-title {
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(201,168,76,0.5);
+    margin-bottom: 16px;
+  }
+
+  .field { margin-bottom: 14px; }
+
+  .field label {
+    display: block;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: rgba(245,237,214,0.35);
+    margin-bottom: 6px;
+  }
+
+  .field input, .field select {
+    width: 100%;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 8px;
+    color: var(--cream);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 12px 14px;
+    outline: none;
+    -webkit-appearance: none;
+    transition: border-color 0.2s;
+  }
+
+  .field input:focus, .field select:focus { border-color: var(--gold); }
+  .field select option { background: #1A0A0D; }
+
+  /* Toggles */
+  .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(0,0,0,0.25);
+    border: 1px solid rgba(201,168,76,0.1);
+    border-radius: 10px;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .toggle-label { font-size: 10px; color: rgba(245,237,214,0.55); flex: 1; line-height: 1.3; }
+
+  /* iOS-style toggle */
+  .sw { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+  .sw input { opacity: 0; width: 0; height: 0; }
+  .sw-track {
+    position: absolute; inset: 0;
+    background: rgba(255,255,255,0.1);
+    border-radius: 11px;
+    transition: background 0.3s;
+    cursor: pointer;
+  }
+  .sw-track:before {
+    content: '';
+    position: absolute;
+    width: 18px; height: 18px;
+    left: 2px; top: 2px;
+    background: rgba(245,237,214,0.5);
+    border-radius: 50%;
+    transition: transform 0.3s, background 0.3s;
+  }
+  .sw input:checked + .sw-track { background: var(--gold); }
+  .sw input:checked + .sw-track:before { transform: translateX(18px); background: var(--dark); }
+
+  /* ── BUTTONS ── */
+  .btn-start {
+    width: 100%;
+    background: var(--gold);
+    color: var(--dark);
+    border: none;
+    border-radius: 12px;
+    padding: 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    margin-bottom: 10px;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-start:active { transform: scale(0.97); }
+  .btn-start:disabled { background: rgba(201,168,76,0.25); cursor: not-allowed; }
+
+  .btn-secondary {
+    width: 100%;
+    background: transparent;
+    color: var(--gold);
+    border: 1px solid rgba(201,168,76,0.35);
+    border-radius: 12px;
+    padding: 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    margin-bottom: 8px;
+    transition: all 0.2s;
+  }
+  .btn-secondary:active { background: rgba(201,168,76,0.08); }
+
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .btn-sm {
+    background: transparent;
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 10px;
+    padding: 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    color: rgba(245,237,214,0.5);
+    transition: all 0.2s;
+  }
+  .btn-sm:active { background: rgba(245,237,214,0.05); }
+  .btn-sm.danger { color: var(--red); border-color: rgba(230,57,70,0.3); }
+  .btn-sm.danger:disabled { opacity: 0.3; }
+
+  /* ── NOTIF ── */
+  .notif-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(201,168,76,0.07);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-top: 10px;
+    cursor: pointer;
+  }
+
+  .notif-row .notif-icon { font-size: 22px; flex-shrink: 0; }
+  .notif-row .notif-text { flex: 1; }
+  .notif-row .notif-text strong { display: block; font-size: 11px; color: var(--gold); margin-bottom: 2px; }
+  .notif-row .notif-text span { font-size: 10px; color: rgba(245,237,214,0.45); }
+  .notif-arrow { color: var(--gold); font-size: 16px; }
+  .notif-row.granted { background: rgba(45,90,39,0.2); border-color: rgba(92,184,92,0.3); }
+  .notif-row.granted .notif-text strong { color: #5CB85C; }
+  .notif-row.denied { background: rgba(230,57,70,0.08); border-color: rgba(230,57,70,0.25); cursor: default; }
+  .notif-row.denied .notif-text strong { color: var(--red); }
+
+  /* ── LOG ── */
+  .log-card {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(201,168,76,0.1);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+
+  .log-title { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: rgba(201,168,76,0.4); margin-bottom: 10px; }
+
+  .log-list { max-height: 160px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  .log-list::-webkit-scrollbar { width: 3px; }
+  .log-list::-webkit-scrollbar-thumb { background: rgba(201,168,76,0.2); border-radius: 2px; }
+
+  .log-entry { display: flex; gap: 8px; font-size: 11px; }
+  .log-t { color: rgba(201,168,76,0.35); flex-shrink: 0; font-size: 10px; }
+  .log-m { color: rgba(245,237,214,0.55); line-height: 1.4; }
+  .log-m.ok { color: #5CB85C; }
+  .log-m.err { color: var(--red); }
+  .log-m.warn { color: var(--gold); }
+  .log-m.chg { color: #E8A838; }
+
+  /* ── CHECKLIST ── */
+  .checklist-card {
+    background: rgba(201,168,76,0.05);
+    border: 1px solid rgba(201,168,76,0.15);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+
+  .checklist-title { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); margin-bottom: 14px; }
+
+  .checklist-item {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: rgba(245,237,214,0.65);
+    line-height: 1.4;
+    cursor: pointer;
+  }
+
+  .checklist-item input[type="checkbox"] { display: none; }
+
+  .check-box {
+    width: 18px; height: 18px;
+    border: 1px solid rgba(201,168,76,0.4);
+    border-radius: 4px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+    transition: all 0.2s;
+  }
+
+  .checklist-item.checked .check-box {
+    background: var(--gold);
+    border-color: var(--gold);
+  }
+  .checklist-item.checked .check-box::after { content: '✓'; color: var(--dark); font-size: 11px; font-weight: bold; }
+  .checklist-item.checked .check-text { opacity: 0.4; text-decoration: line-through; }
+
+  /* ── DIFF BOX ── */
+  .diff-card {
+    display: none;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+  .diff-card.show { display: block; }
+  .diff-title { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); margin-bottom: 10px; }
+  .diff-line { font-size: 11px; color: #5CB85C; margin-bottom: 5px; }
+
+  footer {
+    text-align: center;
+    font-size: 9px;
+    color: rgba(245,237,214,0.12);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Install banner (Android) -->
+<div class="install-banner" id="installBanner">
+  <div class="install-icon">🍷</div>
+  <div class="install-text">
+    <strong>Installer l'application</strong>
+    <span>Accès rapide + alertes en arrière-plan</span>
+  </div>
+  <button class="install-btn" id="installBtn">Installer</button>
+  <button class="install-close" onclick="document.getElementById('installBanner').classList.remove('show')">×</button>
+</div>
+
+<div class="page">
+
+  <header>
+    <div class="badge">Surveillance 2026</div>
+    <h1>Marathon<br>des <em>Châteaux</em><br>du Médoc</h1>
+    <p class="subtitle">Détecteur d'inscriptions</p>
+  </header>
+
+  <!-- Alerts -->
+  <div class="alert-open" id="alertOpen">
+    <div class="alert-emoji">🍷</div>
+    <div class="alert-title">Inscriptions OUVERTES !</div>
+    <a href="https://inscription.marathondumedoc.com/" target="_blank">
+      S'inscrire maintenant →
+    </a>
+  </div>
+
+  <div class="alert-change" id="alertChange">
+    ⚠ Changement détecté —
+    <a href="https://inscription.marathondumedoc.com/" target="_blank">Vérifier le site</a>
+  </div>
+
+  <!-- Diff detail -->
+  <div class="diff-card" id="diffCard">
+    <div class="diff-title">Changements détectés</div>
+    <div id="diffLines"></div>
+  </div>
+
+  <!-- Status card -->
+  <div class="status-card">
+    <div class="status-top">
+      <div class="status-pill">
+        <div class="dot" id="dot"></div>
+        <span id="statusTxt">En attente</span>
+      </div>
+      <div class="last-check" id="lastCheck">—</div>
+    </div>
+
+    <div class="methods">
+      <div class="method">
+        <div class="method-top">
+          <span class="method-name">🔐 Hash</span>
+          <span class="m-badge init" id="hashBadge">Init</span>
+        </div>
+        <div class="method-val" id="hashVal">—</div>
+      </div>
+      <div class="method">
+        <div class="method-top">
+          <span class="method-name">📏 Taille</span>
+          <span class="m-badge init" id="sizeBadge">Init</span>
+        </div>
+        <div class="method-val" id="sizeVal">—</div>
+      </div>
+      <div class="method">
+        <div class="method-top">
+          <span class="method-name">🔗 Liens</span>
+          <span class="m-badge init" id="linksBadge">Init</span>
+        </div>
+        <div class="method-val" id="linksVal">—</div>
+      </div>
+      <div class="method">
+        <div class="method-top">
+          <span class="method-name">🔤 Mots</span>
+          <span class="m-badge init" id="kwBadge">Init</span>
+        </div>
+        <div class="method-val" id="kwVal">—</div>
+      </div>
+    </div>
+
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat"><div class="stat-n" id="sChecks">0</div><div class="stat-l">Vérif.</div></div>
+    <div class="stat"><div class="stat-n" id="sChanges">0</div><div class="stat-l">Chgts</div></div>
+    <div class="stat"><div class="stat-n" id="sInterval">—</div><div class="stat-l">Sec.</div></div>
+    <div class="stat"><div class="stat-n" id="sUptime">0s</div><div class="stat-l">Durée</div></div>
+  </div>
+
+  <!-- Settings -->
+  <div class="settings-card">
+    <div class="settings-title">Configuration</div>
+
+    <div class="field">
+      <label>Intervalle de vérification</label>
+      <select id="intervalSel">
+        <option value="10">Toutes les 10 secondes</option>
+        <option value="30" selected>Toutes les 30 secondes</option>
+        <option value="60">Toutes les 60 secondes</option>
+        <option value="120">Toutes les 2 minutes</option>
+        <option value="300">Toutes les 5 minutes</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Seuil alerte taille (%)</label>
+      <input type="number" id="sizeThresh" value="15" min="5" max="80" inputmode="numeric">
+    </div>
+
+    <div class="toggles">
+      <div class="toggle-row">
+        <span class="toggle-label">Hash contenu</span>
+        <label class="sw"><input type="checkbox" id="tHash" checked><span class="sw-track"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Taille page</span>
+        <label class="sw"><input type="checkbox" id="tSize" checked><span class="sw-track"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Liens achat</span>
+        <label class="sw"><input type="checkbox" id="tLinks" checked><span class="sw-track"></span></label>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Mots-clés</span>
+        <label class="sw"><input type="checkbox" id="tKw" checked><span class="sw-track"></span></label>
+      </div>
+    </div>
+
+    <button class="btn-start" id="btnStart" onclick="startMonitor()">▶ Démarrer la surveillance</button>
+    <button class="btn-secondary" onclick="checkNow()">↻ Vérifier maintenant</button>
+
+    <div class="btn-row">
+      <button class="btn-sm" onclick="resetBaseline()">⟳ Recalibrer</button>
+      <button class="btn-sm danger" id="btnStop" onclick="stopMonitor()" disabled>■ Arrêter</button>
+    </div>
+
+    <!-- Notifications -->
+    <div class="notif-row" id="notifRow" onclick="requestNotifPermission()">
+      <div class="notif-icon">🔔</div>
+      <div class="notif-text">
+        <strong id="notifTitle">Activer les notifications</strong>
+        <span id="notifSub">Soyez alerté même écran éteint</span>
+      </div>
+      <div class="notif-arrow" id="notifArrow">›</div>
+    </div>
+  </div>
+
+  <!-- Checklist -->
+  <div class="checklist-card">
+    <div class="checklist-title">✓ Checklist avant ouverture</div>
+    <label class="checklist-item" onclick="toggleCheck(this)">
+      <div class="check-box"></div>
+      <span class="check-text">Compte créé sur inscription.marathondumedoc.com</span>
+    </label>
+    <label class="checklist-item" onclick="toggleCheck(this)">
+      <div class="check-box"></div>
+      <span class="check-text">Informations personnelles pré-remplies</span>
+    </label>
+    <label class="checklist-item" onclick="toggleCheck(this)">
+      <div class="check-box"></div>
+      <span class="check-text">Carte bancaire enregistrée dans le navigateur</span>
+    </label>
+    <label class="checklist-item" onclick="toggleCheck(this)">
+      <div class="check-box"></div>
+      <span class="check-text">Attestation PPS obtenue sur la plateforme FFA</span>
+    </label>
+    <label class="checklist-item" onclick="toggleCheck(this)">
+      <div class="check-box"></div>
+      <span class="check-text">4 onglets ouverts avec la page d'inscription</span>
+    </label>
+    <label class="checklist-item" onclick="toggleCheck(this)">
+      <div class="check-box"></div>
+      <span class="check-text">Notifications activées sur ce téléphone</span>
+    </label>
+  </div>
+
+  <!-- Log -->
+  <div class="log-card">
+    <div class="log-title">Journal</div>
+    <div class="log-list" id="logList">
+      <div class="log-entry">
+        <span class="log-t">--:--</span>
+        <span class="log-m">Prêt. Appuyez sur Démarrer.</span>
+      </div>
+    </div>
+  </div>
+
+  <footer>Marathon du Médoc · 5 Sept 2026 · Pauillac</footer>
+</div>
+
+<script>
+  // ── PWA Service Worker ────────────────────────────────────────────────────
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then(reg => log('Service Worker actif (mode hors-ligne)', 'ok'))
+        .catch(() => log('Service Worker non disponible', 'warn'));
+    });
+  }
+
+  // ── Install prompt (Android) ──────────────────────────────────────────────
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    deferredPrompt = e;
+    document.getElementById('installBanner').classList.add('show');
+  });
+
+  document.getElementById('installBtn').addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      log('Application installée !', 'ok');
+      document.getElementById('installBanner').classList.remove('show');
+    }
+    deferredPrompt = null;
+  });
+
+  window.addEventListener('appinstalled', () => {
+    document.getElementById('installBanner').classList.remove('show');
+    log('✓ Application installée sur l\'écran d\'accueil', 'ok');
+  });
+
+  // ── State ─────────────────────────────────────────────────────────────────
+  let iId = null, cdId = null, upId = null;
+  let checks = 0, changes = 0, startTime = null, currentInterval = 30;
+  let isOpenAlerted = false;
+  let baseline = { hash: null, size: null, links: new Set(), init: false };
+
+  const PROXY = 'https://api.allorigins.win/get?url=';
+  const TARGET = 'https://inscription.marathondumedoc.com/';
+  const PURCHASE_RE = [/checkout/i,/panier/i,/cart/i,/commande/i,/billet/i,/ticket/i,/paiement/i,/payment/i,/acheter/i,/register/i,/booking/i];
+
+  // ── Hash ──────────────────────────────────────────────────────────────────
+  function hash(s) {
+    let h = 5381;
+    for (let i = 0; i < Math.min(s.length, 50000); i++) { h = ((h<<5)+h)+s.charCodeAt(i); h|=0; }
+    return Math.abs(h).toString(16).padStart(8,'0');
+  }
+
+  function extractLinks(html) {
+    const s = new Set();
+    for (const m of html.matchAll(/href=["']([^"']+)["']/gi))
+      if (PURCHASE_RE.some(r => r.test(m[1]))) s.add(m[1]);
+    return s;
+  }
+
+  // ── UI helpers ────────────────────────────────────────────────────────────
+  function badge(id, cls, txt) {
+    const el = document.getElementById(id);
+    el.className = 'm-badge ' + cls;
+    el.textContent = txt;
+  }
+  function val(id, txt) { document.getElementById(id).textContent = txt; }
+
+  function log(msg, type = '') {
+    const t = new Date().toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    const c = document.getElementById('logList');
+    const e = document.createElement('div');
+    e.className = 'log-entry';
+    e.innerHTML = `<span class="log-t">${t}</span><span class="log-m ${type}">${msg}</span>`;
+    c.insertBefore(e, c.firstChild);
+    while (c.children.length > 50) c.removeChild(c.lastChild);
+  }
+
+  function toggleCheck(el) {
+    el.classList.toggle('checked');
+  }
+
+  // ── Check ─────────────────────────────────────────────────────────────────
+  async function doCheck() {
+    log('Vérification...');
+    let html = '';
+    try {
+      const r = await fetch(`${PROXY}${encodeURIComponent(TARGET)}&t=${Date.now()}`);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const d = await r.json();
+      html = d.contents || '';
+      if (html.length < 200) throw new Error('Réponse trop courte');
+    } catch(e) {
+      log(`Erreur : ${e.message}`, 'err');
+      ['hash','size','links','kw'].forEach(k => badge(k+'Badge','warn','Erreur'));
+      return;
+    }
+
+    checks++;
+    document.getElementById('sChecks').textContent = checks;
+    document.getElementById('lastCheck').textContent = new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+
+    const low = html.toLowerCase();
+    const h = hash(html);
+    const sz = html.length;
+    const links = extractLinks(low);
+    let triggers = [];
+
+    // BASELINE
+    if (!baseline.init) {
+      baseline = { hash: h, size: sz, links, init: true };
+
+      badge('hashBadge','ok','Réf.');    val('hashVal', h);
+      badge('sizeBadge','ok','Réf.');    val('sizeVal', `${(sz/1024).toFixed(1)} ko`);
+      badge('linksBadge', links.size>0?'changed':'ok', links.size>0?`${links.size} !`:'Aucun');
+      val('linksVal', links.size>0 ? [...links].slice(0,1).join('') : 'Aucun lien');
+
+      const ok = 'ajouter au panier'; const ck = 'les inscriptions sont fermées';
+      if (low.includes(ok)) { badge('kwBadge','changed','🟢 !'); val('kwVal',`"${ok}"`); triggers.push(`mot-clé: "${ok}"`); }
+      else if (low.includes(ck)) { badge('kwBadge','ok','Fermé'); val('kwVal','Fermées'); }
+      else { badge('kwBadge','warn','Inconnu'); val('kwVal','—'); }
+
+      if (links.size>0) triggers.push(`${links.size} lien(s) d'achat présents`);
+      log(`Référence : ${(sz/1024).toFixed(1)} ko · hash ${h} · ${links.size} lien(s)`, 'ok');
+      if (triggers.length) triggerAlert(triggers, links);
+      return;
+    }
+
+    // COMPARE
+    // 1. Hash
+    if (document.getElementById('tHash').checked) {
+      if (h !== baseline.hash) {
+        badge('hashBadge','changed','⚡ Chgé'); val('hashVal',`${baseline.hash}→${h}`);
+        triggers.push('contenu modifié'); log(`Hash changé`,`chg`);
+      } else { badge('hashBadge','ok','Stable'); val('hashVal',`Stable: ${h}`); log('Hash: stable'); }
+    }
+
+    // 2. Size
+    if (document.getElementById('tSize').checked) {
+      const thresh = parseFloat(document.getElementById('sizeThresh').value)/100;
+      const diff = Math.abs(sz-baseline.size)/baseline.size;
+      const pct = (diff*100).toFixed(1);
+      if (diff > thresh) {
+        const d = sz>baseline.size?'↑':'↓';
+        badge('sizeBadge','changed',`${d}${pct}%`);
+        val('sizeVal',`${(baseline.size/1024).toFixed(1)}→${(sz/1024).toFixed(1)} ko`);
+        triggers.push(`taille ${d}${pct}%`); log(`Taille: ${d}${pct}%`,`chg`);
+      } else { badge('sizeBadge','ok','Stable'); val('sizeVal',`${(sz/1024).toFixed(1)} ko (±${pct}%)`); log(`Taille: stable`); }
+    }
+
+    // 3. Links
+    if (document.getElementById('tLinks').checked) {
+      const newL = [...links].filter(l => !baseline.links.has(l));
+      if (newL.length>0) {
+        badge('linksBadge','changed',`+${newL.length} !`);
+        val('linksVal', newL[0]);
+        triggers.push(`${newL.length} nouveau(x) lien(s) d'achat`); log(`Nouveaux liens: ${newL.join(', ')}`,`chg`);
+      } else { badge('linksBadge',links.size>0?'warn':'ok',links.size>0?`${links.size}`:'Aucun'); val('linksVal',`${links.size} stable(s)`); log(`Liens: stable`); }
+    }
+
+    // 4. Keywords
+    if (document.getElementById('tKw').checked) {
+      const ok = 'ajouter au panier'; const ck = 'les inscriptions sont fermées';
+      if (low.includes(ok)) {
+        badge('kwBadge','changed','🟢 !'); val('kwVal',`"${ok}"`);
+        triggers.push(`mot-clé: "${ok}"`); log(`Mot-clé ouverture!`,`chg`);
+      } else if (low.includes(ck)) { badge('kwBadge','ok','Fermé'); val('kwVal','Fermées'); log('Fermées (mot-clé)'); }
+      else { badge('kwBadge','warn','Inconnu'); val('kwVal','—'); log('Mots-clés: aucun'); }
+    }
+
+    if (triggers.length) triggerAlert(triggers, links);
+    else log('Stable — aucun changement');
+  }
+
+  // ── Alert ─────────────────────────────────────────────────────────────────
+  function triggerAlert(triggers, links) {
+    changes++;
+    document.getElementById('sChanges').textContent = changes;
+
+    const diffCard = document.getElementById('diffCard');
+    diffCard.classList.add('show');
+    document.getElementById('diffLines').innerHTML =
+      triggers.map(t=>`<div class="diff-line">✓ ${t}</div>`).join('');
+
+    const isOpen = links.size>0 || triggers.some(t=>t.includes('mot-clé')||t.includes('lien'));
+
+    if (isOpen && !isOpenAlerted) {
+      isOpenAlerted = true;
+      document.getElementById('alertOpen').classList.add('show');
+      document.getElementById('dot').className = 'dot alert';
+      log(`🍷 OUVERTURE PROBABLE — ${triggers.join(' + ')}`, 'ok');
+      playSound(true);
+      sendNotif('🍷 Inscriptions OUVERTES !', triggers.join(', '));
+      // Vibrate on mobile
+      if ('vibrate' in navigator) navigator.vibrate([300,100,300,100,600]);
+      // Speed up
+      if (currentInterval > 10) { stopMonitor(); document.getElementById('intervalSel').value='10'; startMonitor(); }
+    } else {
+      document.getElementById('alertChange').classList.add('show');
+      log(`⚠ Changement — ${triggers.join(', ')}`, 'warn');
+      playSound(false);
+      sendNotif('⚠ Page modifiée', triggers.join(', '));
+      if ('vibrate' in navigator) navigator.vibrate([200,100,200]);
+    }
+  }
+
+  // ── Sound ─────────────────────────────────────────────────────────────────
+  function playSound(strong) {
+    try {
+      const ctx = new (window.AudioContext||window.webkitAudioContext)();
+      const notes = strong ? [523,659,784,1047,1319] : [440,494,523];
+      notes.forEach((f,i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
+        o.type = strong ? 'sine' : 'triangle';
+        o.frequency.value = f;
+        const t = ctx.currentTime + i*(strong?0.18:0.22);
+        g.gain.setValueAtTime(strong?0.3:0.15, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t+0.5);
+        o.start(t); o.stop(t+0.5);
+      });
+    } catch(e) {}
+  }
+
+  // ── Notifications ─────────────────────────────────────────────────────────
+  function sendNotif(title, body) {
+    if (Notification.permission==='granted') {
+      const n = new Notification(title, { body, icon:'./icons/icon-192x192.png', requireInteraction:true });
+      n.onclick = () => window.open(TARGET,'_blank');
+    }
+  }
+
+  async function requestNotifPermission() {
+    if (!('Notification' in window)) return;
+    if (Notification.permission === 'granted') return;
+    if (Notification.permission === 'denied') return;
+    const p = await Notification.requestPermission();
+    updateNotifUI(p);
+  }
+
+  function updateNotifUI(perm) {
+    const row = document.getElementById('notifRow');
+    const title = document.getElementById('notifTitle');
+    const sub = document.getElementById('notifSub');
+    const arrow = document.getElementById('notifArrow');
+    if (perm==='granted') {
+      row.className='notif-row granted'; row.onclick=null;
+      title.textContent='✓ Notifications activées'; sub.textContent='Vous serez alerté même en arrière-plan'; arrow.textContent='';
+    } else if (perm==='denied') {
+      row.className='notif-row denied';
+      title.textContent='✗ Notifications bloquées'; sub.textContent='Activez-les dans Réglages → Navigateur'; arrow.textContent='';
+    }
+  }
+
+  // Init notif state
+  if ('Notification' in window && Notification.permission !== 'default') {
+    updateNotifUI(Notification.permission);
+  }
+
+  // ── Progress bar ──────────────────────────────────────────────────────────
+  function startProgress(sec) {
+    if (cdId) clearInterval(cdId);
+    const fill = document.getElementById('progressFill');
+    const start = Date.now();
+    fill.style.transition = 'none'; fill.style.width = '100%';
+    setTimeout(() => {
+      cdId = setInterval(() => {
+        const pct = Math.max(0,100-((Date.now()-start)/(sec*1000))*100);
+        fill.style.transition='width 0.5s linear'; fill.style.width=pct+'%';
+        if(pct<=0) clearInterval(cdId);
+      },500);
+    },50);
+  }
+
+  // ── Controls ──────────────────────────────────────────────────────────────
+  function startMonitor() {
+    if (iId) clearInterval(iId);
+    currentInterval = parseInt(document.getElementById('intervalSel').value);
+    document.getElementById('sInterval').textContent = currentInterval;
+    document.getElementById('dot').className = 'dot active';
+    document.getElementById('statusTxt').textContent = 'Active';
+    document.getElementById('btnStart').disabled = true;
+    document.getElementById('btnStop').disabled = false;
+
+    startTime = Date.now();
+    if (upId) clearInterval(upId);
+    upId = setInterval(() => {
+      const s = Math.floor((Date.now()-startTime)/1000);
+      const m = Math.floor(s/60), h = Math.floor(m/60);
+      document.getElementById('sUptime').textContent = h>0?`${h}h${m%60}m`:m>0?`${m}m${s%60}s`:`${s}s`;
+    },1000);
+
+    log(`Démarrée — ${currentInterval}s · 4 méthodes`, 'ok');
+    doCheck(); startProgress(currentInterval);
+    iId = setInterval(()=>{ doCheck(); startProgress(currentInterval); }, currentInterval*1000);
+  }
+
+  function stopMonitor() {
+    [iId,cdId,upId].forEach(id=>{if(id)clearInterval(id);}); iId=cdId=upId=null;
+    document.getElementById('dot').className = 'dot';
+    document.getElementById('statusTxt').textContent = 'Arrêtée';
+    document.getElementById('btnStart').disabled = false;
+    document.getElementById('btnStop').disabled = true;
+    document.getElementById('progressFill').style.width='0%';
+    log('Surveillance arrêtée','warn');
+  }
+
+  function checkNow() { doCheck(); if(iId) startProgress(currentInterval); }
+
+  function resetBaseline() {
+    baseline = {hash:null,size:null,links:new Set(),init:false};
+    isOpenAlerted=false; changes=0;
+    document.getElementById('sChanges').textContent='0';
+    document.getElementById('alertOpen').classList.remove('show');
+    document.getElementById('alertChange').classList.remove('show');
+    document.getElementById('diffCard').classList.remove('show');
+    ['hash','size','links','kw'].forEach(k=>{ badge(k+'Badge','init','Init'); val(k+'Val','—'); });
+    log('Référence réinitialisée','warn');
+  }
+
+  // Warn when backgrounded
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.hidden && iId) log('⚠ App en arrière-plan — vérifs peuvent être ralenties sur iOS','warn');
+  });
+
+  log('Outil PWA initialisé — 4 méthodes de détection actives');
+</script>
+</body>
+</html>
